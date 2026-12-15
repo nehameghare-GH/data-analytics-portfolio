@@ -1,0 +1,179 @@
+DebitCredit
+
+
+
+  
+Show databases;
+
+mysql> use bank;
+
+Total Credit Amount
+
+mysql> SELECT
+       ROUND(SUM(Amount) / 10000000, 2) AS Total_Credit_Amount_Cr
+       FROM DebitCredit
+       WHERE `Transaction Type` = 'Credit';
++-----------------------+
+
+Total Debit Amount
+
+    SELECT
+    ROUND(SUM(Amount) / 10000000, 2) AS Total_Debit_Amount_Cr
+    FROM DebitCredit
+    WHERE `Transaction Type` = 'Debit';
+
++-----------------------+
+
+Credit to Debit Ratio:
+
+mysql> SELECT
+       ROUND(SUM(CASE WHEN `Transaction Type` = 'Credit' THEN Amount
+       ELSE 0
+       END)/ NULLIF(SUM(CASE WHEN `Transaction Type` = 'Debit' THEN Amount ELSE 0 END), 0),2)
+       AS Credit_to_Debit_Ratio FROM DebitCredit;
+
++-----------------------+
+
+Net Transaction Amount:
+
+SELECT
+      ROUND( ( SUM(CASE
+       WHEN `Transaction Type` = 'Credit' THEN Amount
+       ELSE 0 END) - SUM(CASE WHEN `Transaction Type` = 'Debit' THEN Amount
+       ELSE 0 END)) / 10000000,2) AS Net_Transaction_Amount_Cr FROM DebitCredit;
+
+
++-----------------------+
+
+Account Activity Ratio:
+
+mysql> SELECT
+       ROUND(COUNT(*) / NULLIF(AVG(Balance), 0), 2) AS Account_Activity_Ratio
+       FROM DebitCredit;
+
++-----------------------+
+
+Transactions per Day
+
+SELECT
+    STR_TO_DATE(`Transaction Date`, '%d-%m-%Y') AS Transaction_Day,
+    COUNT(*) AS Total_Transactions
+    FROM DebitCredit
+    GROUP BY STR_TO_DATE(`Transaction Date`, '%d-%m-%Y')
+    ORDER BY Transaction_Day;
+
++-----------------------+
+
+Transactions per Week
+
+SELECT
+        YEARWEEK(
+        STR_TO_DATE(`Transaction Date`, '%d-%m-%Y'), 1
+        ) AS Transaction_Week,
+        COUNT(*) AS Total_Transactions
+        FROM DebitCredit
+        GROUP BY YEARWEEK(
+        STR_TO_DATE(`Transaction Date`, '%d-%m-%Y'), 1
+        )
+        ORDER BY Transaction_Week;
+
++-----------------------+
+
+Transactions per month
+
+SELECT
+    DATE_FORMAT(
+        STR_TO_DATE(`Transaction Date`, '%d-%m-%Y'),
+        '%Y-%m'
+    ) AS Transaction_Month,
+    COUNT(*) AS Total_Transactions
+FROM DebitCredit
+GROUP BY DATE_FORMAT(
+    STR_TO_DATE(`Transaction Date`, '%d-%m-%Y'),
+    '%Y-%m'
+)
+ORDER BY Transaction_Month;
+
+
++-----------------------+
+
+Total Transaction Amount by Branch
+
+SELECT
+    Branch,
+    ROUND(SUM(Amount), 2) AS Total_Transaction_Amount
+FROM DebitCredit
+GROUP BY Branch
+ORDER BY Total_Transaction_Amount DESC;
+
++-----------------------+
+
+Transaction Volume by Bank
+
+SELECT
+    `Bank Name`,
+    COUNT(*) AS Transaction_Volume
+FROM DebitCredit
+GROUP BY `Bank Name`
+ORDER BY Transaction_Volume DESC;
+
++-----------------------+
+
+Transaction Method Distribution:
+
+SELECT
+    `Transaction Method`,
+    COUNT(*) AS Total_Transactions,
+    ROUND(
+        COUNT(*) * 100.0 / (SELECT COUNT(*) FROM DebitCredit),
+        2
+    ) AS Transaction_Percentage
+FROM DebitCredit
+GROUP BY `Transaction Method`
+ORDER BY Total_Transactions DESC;
+
++-----------------------+
+
+Branch Transaction Growth:
+
+ SELECT
+      Branch,
+      COUNT(*) AS Total_Transactions,
+      ROUND(
+      COUNT(*) * 100.0 / (SELECT COUNT(*) FROM DebitCredit), 2) AS Transaction_Share_Percentage
+      FROM DebitCredit
+      GROUP BY Branch
+      ORDER BY Total_Transactions DESC;
++--------------------+--------------------+------------------------------+
+
+High-Risk Transaction Flag:
+SELECT
+    CASE
+        WHEN LOWER(TRIM(`Risk factor`)) LIKE '%normal%'
+            THEN 'Normal Risk'
+        WHEN LOWER(TRIM(`Risk factor`)) LIKE '%high%'
+            THEN 'High Risk'
+    END AS Risk_Category,
+    COUNT(*) AS Transaction_Count,
+    ROUND(
+        COUNT(*) * 100.0 /
+        (SELECT COUNT(*) FROM DebitCredit),
+        2
+    ) AS Risk_Percentage
+FROM DebitCredit
+WHERE LOWER(TRIM(`Risk factor`)) LIKE '%normal%'
+   OR LOWER(TRIM(`Risk factor`)) LIKE '%high%'
+GROUP BY Risk_Category;
+
++--------------------+--------------------+------------------------------+
+
+Suspicious Transaction Frequency:
+
+
+SELECT
+    `Branch`,
+    COUNT(*) AS Suspicious_Transaction_Count
+FROM DebitCredit
+WHERE LOWER(TRIM(`Risk factor`)) LIKE '%high%'
+GROUP BY `Branch`
+ORDER BY Suspicious_Transaction_Count DESC;
